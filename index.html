@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Referral Dashboard — Production</title>
+  <meta name="description" content="Referral program — sign up, get a referral code and earn rewards." />
+
+  <style>
+    /* ---------- COLORS & RESET ---------- */
+    :root{
+      --bg-1: #0f1724;
+      --bg-2: #07122a;
+      --card: rgba(255,255,255,0.04);
+      --glass: rgba(255,255,255,0.03);
+      --muted: #98a0b3;
+      --accent-1: #7c3aed; /* purple */
+      --accent-2: #06b6d4; /* teal */
+      --accent-3: #f97316; /* orange */
+      --success: #16a34a;
+      --danger: #ef4444;
+      --text: #e6eef8;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,Arial;color:var(--text);background:linear-gradient(180deg,var(--bg-1),var(--bg-2));-webkit-font-smoothing:antialiased}
+    a{color:inherit;text-decoration:none}
+
+    /* ---------- LAYOUT ---------- */
+    .wrap{max-width:1100px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,var(--accent-1),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700;color:white;box-shadow:0 8px 30px rgba(12,12,40,0.6)}
+    h1{font-size:20px;margin:0}
+    .subtitle{color:var(--muted);font-size:13px;margin-top:4px}
+
+    /* ---------- GRID ---------- */
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
+    @media(max-width:880px){.grid{grid-template-columns:1fr}}
+
+    /* ---------- SIDEBAR (forms) ---------- */
+    .card{background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 6px 30px rgba(2,6,23,0.6)}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type="text"]{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text);font-size:15px}
+    .btn{display:inline-flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent-1),var(--accent-2));color:white;border:none;cursor:pointer;font-weight:600}
+    .btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--text)}
+    .muted{color:var(--muted);font-size:13px}
+
+    /* ---------- DASHBOARD ---------- */
+    .dash-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .code-pill{background:linear-gradient(90deg,var(--accent-3),#f0ab3c);padding:8px 10px;border-radius:8px;font-weight:700;letter-spacing:0.6px}
+    .kpi{display:flex;gap:12px;align-items:center}
+    .kpi .box{background:var(--glass);padding:12px;border-radius:10px;min-width:120px;text-align:center}
+    .kpi .num{font-size:18px;font-weight:700}
+    .share-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+    /* progress */
+    .progress {background: rgba(255,255,255,0.03);height:12px;border-radius:999px;overflow:hidden}
+    .progress .bar{height:100%;background:linear-gradient(90deg,var(--accent-1),var(--accent-2));width:0%;transition:width 600ms ease}
+
+    /* small */
+    .hint{font-size:13px;color:var(--muted);margin-top:8px}
+
+    /* footer */
+    footer{margin-top:26px;text-align:center;color:var(--muted);font-size:13px}
+
+    /* responsive tweaks */
+    @media(max-width:420px){
+      .kpi{flex-direction:column;align-items:flex-start}
+      .dash-head{flex-direction:column;align-items:flex-start;gap:8px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">REF</div>
+        <div>
+          <h1>Referral Pro</h1>
+          <div class="subtitle">Earn rewards with a 3-level referral ladder — instant signup</div>
+        </div>
+      </div>
+
+      <div class="muted">Connected to API: <strong style="color:#fff;margin-left:8px">ref-backend-8d59.onrender.com</strong></div>
+    </header>
+
+    <main class="grid">
+      <!-- LEFT: Signup / quick access -->
+      <aside>
+        <div class="card">
+          <h3 style="margin:0 0 8px 0">Create account</h3>
+          <div class="muted">Get your referral code & link. Use someone’s code to be referred.</div>
+
+          <div style="margin-top:12px">
+            <label for="name">Your name</label>
+            <input id="name" type="text" placeholder="e.g. John Mwangi" />
+
+            <label for="used">Referral code (optional)</label>
+            <input id="used" type="text" placeholder="e.g. ABC123" />
+
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button id="createBtn" class="btn">Create account</button>
+              <button id="openBtn" class="btn secondary" title="View existing account">View</button>
+            </div>
+
+            <div id="formMsg" class="hint" style="min-height:28px"></div>
+          </div>
+
+          <hr style="border:none;height:1px;background:rgba(255,255,255,0.02);margin:14px 0">
+
+          <h4 style="margin:0 0 6px 0">Quick access</h4>
+          <div class="muted">Have a code? View dashboard without registering</div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <input id="quickCode" type="text" placeholder="Enter your code" style="flex:1" />
+            <button id="quickView" class="btn secondary">Open</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h4 style="margin:0 0 6px 0">How it works</h4>
+          <ol class="muted" style="padding-left:18px;margin:6px 0 0 0">
+            <li>Someone signs with your code → you earn <strong>Level 1</strong> reward</li>
+            <li>Their referrer (Level 2) gets smaller reward</li>
+            <li>System supports 3 levels (L1, L2, L3)</li>
+          </ol>
+        </div>
+      </aside>
+
+      <!-- RIGHT: Dashboard -->
+      <section>
+        <div id="dashboardCard" class="card" aria-live="polite">
+          <div class="dash-head">
+            <div>
+              <div style="display:flex;gap:12px;align-items:center">
+                <div class="code-pill" id="displayCode">—</div>
+                <div>
+                  <div style="font-size:18px;font-weight:700" id="displayName">—</div>
+                  <div class="muted" id="displayLevel">Level —</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi">
+              <div class="box">
+                <div class="muted">Referrals</div>
+                <div class="num" id="kRef">0</div>
+              </div>
+              <div class="box">
+                <div class="muted">Earnings (USDT)</div>
+                <div class="num" id="kEarn">0.00</div>
+              </div>
+              <div class="box">
+                <div class="muted">Next reward</div>
+                <div class="num" id="kNext">L1 → L2</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px">
+            <div class="muted">Referral link</div>
+            <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+              <input id="refLink" readonly style="flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)" />
+              <button id="copyBtn" class="btn secondary">Copy</button>
+            </div>
+            <div class="share-row">
+              <button id="shareBtn" class="btn">Share</button>
+              <button id="openLink" class="btn secondary">Open</button>
+            </div>
+
+            <div style="margin-top:16px">
+              <div class="muted">Progress to next level</div>
+              <div class="progress" style="margin-top:8px"><div class="bar" id="progressBar"></div></div>
+              <div class="hint" id="progressText" style="margin-top:8px"></div>
+            </div>
+          </div>
+
+          <div style="margin-top:18px">
+            <h4 style="margin:0 0 8px 0">Share message</h4>
+            <textarea id="shareMessage" rows="3" style="width:100%;padding:10px;border-radius:8px;background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.03);color:var(--text)"></textarea>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h4 style="margin:0 0 8px 0">Activity</h4>
+          <div class="muted">Recent actions and tips will appear here.</div>
+          <ul id="activity" style="margin-top:12px;color:var(--muted)"></ul>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div>© Referral Pro — built for production</div>
+    </footer>
+  </div>
+
+  <script>
+    /* ---------- CONFIG ---------- */
+    const BACKEND = "https://ref-backend-8d59.onrender.com"; // confirmed
+    const REWARDS = {1: 1.0, 2: 0.5, 3: 0.2}; // matches backend
+    const LEVEL_THRESHOLDS = {1: 10, 2: 30}; // next-level thresholds
+
+    /* ---------- DOM ---------- */
+    const createBtn = document.getElementById("createBtn");
+    const openBtn = document.getElementById("openBtn");
+    const quickView = document.getElementById("quickView");
+    const formMsg = document.getElementById("formMsg");
+    const nameInput = document.getElementById("name");
+    const usedInput = document.getElementById("used");
+    const quickInput = document.getElementById("quickCode");
+
+    const displayCode = document.getElementById("displayCode");
+    const displayName = document.getElementById("displayName");
+    const displayLevel = document.getElementById("displayLevel");
+    const kRef = document.getElementById("kRef");
+    const kEarn = document.getElementById("kEarn");
+    const kNext = document.getElementById("kNext");
+    const refLinkIn = document.getElementById("refLink");
+    const copyBtn = document.getElementById("copyBtn");
+    const openLinkBtn = document.getElementById("openLink");
+    const shareBtn = document.getElementById("shareBtn");
+    const shareMessage = document.getElementById("shareMessage");
+    const activity = document.getElementById("activity");
+    const progressBar = document.getElementById("progressBar");
+    const progressText = document.getElementById("progressText");
+
+    let currentUser = null;
+
+    /* ---------- HELPERS ---------- */
+    function setFormMsg(text, isError = false) {
+      formMsg.textContent = text;
+      formMsg.style.color = isError ? "var(--danger)" : "var(--muted)";
+    }
+
+    function addActivity(text) {
+      const li = document.createElement("li");
+      li.textContent = text;
+      activity.prepend(li);
+      // keep last 10
+      while (activity.childElementCount > 10) activity.removeChild(activity.lastChild);
+    }
+
+    function formatUSDT(v) {
+      return Number(v || 0).toFixed(2);
+    }
+
+    function computeProgress(referrals, level) {
+      if (level >= 3) {
+        return {pct: 100, text: "Max level reached (3)"};
+      }
+      const currentThresh = LEVEL_THRESHOLDS[level] || (LEVEL_THRESHOLDS[2] || 30);
+      const prevThresh = level === 1 ? 0 : (LEVEL_THRESHOLDS[level - 1] || 10);
+      const progress = Math.min(100, Math.round(((referrals - prevThresh) / (currentThresh - prevThresh)) * 100));
+      const remaining = Math.max(0, currentThresh - referrals);
+      return {pct: progress, text: `${remaining} referrals to reach Level ${level + 1}`};
+    }
+
+    /* ---------- API CALLS ---------- */
+    async function registerUser() {
+      setFormMsg("Creating account...");
+      const name = nameInput.value.trim();
+      const used = usedInput.value.trim() || null;
+      if (!name) { setFormMsg("Please enter your name", true); return; }
+
+      try {
+        createBtn.disabled = true;
+        const res = await fetch(`${BACKEND}/register`, {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({ username: name, referral: used })
+        });
+        const data = await res.json();
+        createBtn.disabled = false;
+        if (!data || !data.success) {
+          setFormMsg("Error: " + (data?.error || "server error"), true);
+          return;
+        }
+        // server returns user inside data.user
+        const user = data.user || data;
+        currentUser = user;
+        renderUser(user);
+        setFormMsg("Account created");
+        addActivity(`Account created for ${user.username} (${user.referral_code})`);
+      } catch (err) {
+        console.error(err);
+        createBtn.disabled = false;
+        setFormMsg("Network error", true);
+      }
+    }
+
+    async function viewByCode(code) {
+      if (!code) { setFormMsg("Enter a referral code", true); return; }
+      setFormMsg("Loading...");
+      try {
+        const res = await fetch(`${BACKEND}/ref/${encodeURIComponent(code)}`);
+        const data = await res.json();
+        if (!data || !data.success) {
+          setFormMsg("Not found", true);
+          return;
+        }
+        // API returns fields directly
+        const user = {
+          username: data.username,
+          referral_code: data.code || data.referral_code,
+          referrals: data.referrals,
+          earnings_usdt: data.earnings_usdt,
+          level: data.level
+        };
+        currentUser = user;
+        renderUser(user);
+        setFormMsg("");
+        addActivity(`Viewed dashboard for ${user.username || user.referral_code}`);
+      } catch (err) {
+        console.error(err);
+        setFormMsg("Network error", true);
+      }
+    }
+
+    /* ---------- UI ---------- */
+    function renderUser(u) {
+      displayCode.textContent = u.referral_code || "—";
+      displayName.textContent = u.username || "Unnamed";
+      displayLevel.textContent = `Level ${u.level || 1}`;
+      kRef.textContent = (u.referrals ?? 0);
+      kEarn.textContent = formatUSDT(u.earnings_usdt ?? 0);
+      kNext.textContent = `L${u.level} → L${Math.min(3, (u.level||1)+1)}`;
+
+      const link = `${window.location.origin}/?ref=${u.referral_code}`;
+      refLinkIn.value = link;
+      shareMessage.value = `Join using my link: ${link}\nI get rewarded when you sign up — thank you!`;
+
+      openLinkBtn.onclick = () => window.open(link, "_blank");
+      copyBtn.onclick = () => {
+        navigator.clipboard?.writeText(link).then(()=> {
+          copyBtn.textContent = "Copied";
+          setTimeout(()=> copyBtn.textContent = "Copy", 1200);
+        }).catch(()=> alert("Copy failed"));
+      };
+
+      // progress
+      const p = computeProgress(Number(u.referrals || 0), Number(u.level || 1));
+      progressBar.style.width = p.pct + "%";
+      progressText.textContent = p.text;
+    }
+
+    /* ---------- EVENTS ---------- */
+    createBtn.addEventListener("click", registerUser);
+    openBtn.addEventListener("click", () => {
+      const code = usedInput.value.trim() || '';
+      if (!code) { setFormMsg("Enter a code to view", true); return; }
+      viewByCode(code);
+    });
+    quickView.addEventListener("click", () => {
+      const code = quickInput.value.trim();
+      viewByCode(code);
+    });
+    shareBtn.addEventListener("click", () => {
+      const msg = shareMessage.value;
+      if (navigator.share) {
+        navigator.share({title: "Join me", text: msg, url: refLinkIn.value}).catch(()=>{/*ignore*/});
+      } else {
+        // fallback : copy
+        navigator.clipboard?.writeText(msg).then(()=> alert("Share text copied"));
+      }
+    });
+
+    /* ---------- INIT ---------- */
+    // If the page is loaded with ?ref=CODE, prefill referral field
+    (function init() {
+      const params = new URLSearchParams(location.search);
+      const incoming = params.get("ref");
+      if (incoming) {
+        usedInput.value = incoming;
+        setFormMsg("You arrived with referral: " + incoming);
+      }
+    })();
+  </script>
+</body>
+</html>
